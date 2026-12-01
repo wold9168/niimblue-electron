@@ -1,0 +1,70 @@
+name: Build and publish a Linux Electron app
+
+on:
+  push:
+    tags:
+      - '*'
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+env:
+  ELECTRON_PROJECT_DIR: ./standalone-apps/electron
+
+jobs:
+  build-electron-app:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "25"
+          cache: npm
+          cache-dependency-path: |
+            ./package-lock.json
+            ${{ env.ELECTRON_PROJECT_DIR }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Electron dependencies
+        working-directory: ${{ env.ELECTRON_PROJECT_DIR }}
+        run: npm ci
+
+      - name: Build niimblue www
+        working-directory: ${{ env.ELECTRON_PROJECT_DIR }}
+        run: npm run build-www
+
+      - name: Build app
+        working-directory: ${{ env.ELECTRON_PROJECT_DIR }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then
+            npm run dist -- --config.extraMetadata.version="${GITHUB_REF_NAME#v}"
+          else
+            npm run dist
+          fi
+
+      - name: Copy release artifacts
+        run: cp "${{ env.ELECTRON_PROJECT_DIR }}"/out/NiimBlue-*.* "$RUNNER_TEMP/"
+
+      - name: Create draft release if it does not exist
+        run: |
+          if ! gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release create "${{ github.ref_name }}" \
+              --target "${{ github.sha }}" \
+              --draft \
+              --title "${{ github.ref_name }}" \
+              --notes ""
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload release artifacts
+        run: gh release upload "${{ github.ref_name }}" "$RUNNER_TEMP"/NiimBlue-* --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
