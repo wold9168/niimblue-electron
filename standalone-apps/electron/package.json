@@ -1,0 +1,35 @@
+{
+	"name": "niimblues-electron",
+	"private": true,
+	"version": "1.0.0",
+	"description": "NiimBlue Electron standalone app",
+	"license": "MIT",
+	"main": "main.cjs",
+	"scripts": {
+		"build-www": "cd ../.. && vite build --base=./ --outDir ./standalone-apps/electron/www",
+		"start": "electron .",
+		"dist": "electron-builder"
+	},
+	"devDependencies": {
+		"electron": "^45.5.0",
+		"electron-builder": "^26.18.0"
+	},
+	"author": {
+		"name": "wold9168",
+		"email": "wold9168@localhost"
+	},
+	"homepage": "https://github.com/wold9168/niimblue-electron",
+	"build": {
+		"appId": "ru.mmote.niimblue.electron",
+		"productName": "NiimBlue",
+		"directories": {
+			"output": "out"
+		},
+		"files": ["main.cjs", "preload.cjs", "www/**/*"],
+		"linux": {
+			"target": ["AppImage", "rpm", "deb"],
+			"category": "Utility",
+			"artifactName": "${productName}-${version}.${ext}"
+		}
+	}
+}

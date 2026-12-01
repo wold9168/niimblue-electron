@@ -1,0 +1,15 @@
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+node_modules
+www
+out
+dist
+*.local
+
+.idea
+.vscode
+.DS_Store
+*.sw?
